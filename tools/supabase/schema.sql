@@ -128,8 +128,11 @@ begin
     execute format('create policy owner_all on public.%I for all to authenticated
                     using (public.is_owner()) with check (public.is_owner())', t);
     execute format('revoke all on public.%I from anon', t);
+    -- newer projects don't grant table access by default; RLS above still limits it to the owner
+    execute format('grant select, insert, update, delete on public.%I to authenticated', t);
   end loop;
 end $$;
+grant usage on schema public to authenticated;
 
 -- ---------- public catalogue (the only thing anon can call) ----------
 -- Returns only available, non-hidden works. Never: buyers, sales, notes,
