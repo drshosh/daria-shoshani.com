@@ -974,12 +974,27 @@
       if (!seedFile) { say('seed.json is missing from the selection.'); return; }
       const seed = JSON.parse(await seedFile.text());
       const imgs = new Map(files.filter((f) => f.type.startsWith('image/')).map((f) => [f.name, f]));
-      const existing = new Set(S.works.map((w) => w.import_key).filter(Boolean));
+      const existing = new Map(S.works.filter((w) => w.import_key).map((w) => [w.import_key, w]));
       const exByTitle = new Map(S.exhibitions.map((e) => [e.title.toLowerCase(), e]));
-      let done = 0, skipped = 0;
+      let done = 0, skipped = 0, photosAdded = 0;
       say(`${seed.works.length} works, ${imgs.size} images selected.`);
       for (const sw of seed.works) {
-        if (existing.has(sw.import_key)) { skipped++; continue; }
+        const old = existing.get(sw.import_key);
+        if (old) {
+          // already imported: only fill in photos if it has none yet
+          const names = (sw.images || []).filter((n) => imgs.has(n));
+          if (!(old.images || []).length && names.length) {
+            try {
+              const paths = [];
+              for (const name of names) paths.push(await uploadImage(imgs.get(name)));
+              const w = await q(sb.from('works').update({ images: paths }).eq('id', old.id).select().single());
+              Object.assign(old, w);
+              photosAdded++;
+              say(`✓ photos added: ${old.title} — ${paths.length} images`);
+            } catch (e) { say(`✕ ${old.title}: ${e.message}`); }
+          } else skipped++;
+          continue;
+        }
         try {
           const paths = [];
           for (const name of sw.images || []) {
@@ -1006,7 +1021,7 @@
         }
       }
       rebuildFloors();
-      say(`Imported ${done}, skipped ${skipped} already in the archive. Updating prices…`);
+      say(`Imported ${done}, added photos to ${photosAdded}, skipped ${skipped} already in the archive. Updating prices…`);
       const n = await recalc(null, 'Career milestones since March 2026');
       say(`${n} prices updated. Done.`);
     });
