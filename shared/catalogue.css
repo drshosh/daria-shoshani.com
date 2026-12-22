@@ -1,0 +1,365 @@
+/* =========================================
+   DARIA SHOSHANI — ARCHIVE & CATALOGUE
+   shared/catalogue.css
+   Loaded after /style.css: only new components, built from the site's
+   own variables and type scale. No new colours, radii or shadows.
+   ========================================= */
+
+/* --- NAV (copies .nav-brand / .nav-link, which style.css hides on mobile) --- */
+.ds-nav {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  background: var(--bg);
+}
+.ds-brand,
+.ds-link {
+  font-family: var(--serif);
+  font-size: 2.6rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  color: #111;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+}
+.ds-brand { padding: 1.5rem 3rem; }
+.ds-links { display: flex; flex-wrap: wrap; }
+.ds-link {
+  padding: 1.5rem 2.2rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.ds-link:hover { opacity: 0.6; }
+.ds-link.active { text-decoration: underline; text-underline-offset: 0.3em; text-decoration-thickness: 2px; }
+
+/* --- TEXT BUTTONS (like .archive-btn) --- */
+.ds-btn {
+  font-family: var(--serif);
+  font-size: 1.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  color: var(--text);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ds-btn:hover { text-decoration: underline; text-underline-offset: 0.3em; }
+.ds-btn:disabled { opacity: 0.5; cursor: default; pointer-events: none; }
+.ds-btn.small { font-size: 1.3rem; }
+.ds-btn.muted { color: var(--text-muted); font-weight: 400; }
+
+/* --- FORMS: underline only, body font --- */
+.ds-field { display: flex; flex-direction: column; gap: 0.4rem; }
+.ds-field > .label { display: block; }
+.ds-input,
+.ds-field input[type=text],
+.ds-field input[type=email],
+.ds-field input[type=password],
+.ds-field input[type=number],
+.ds-field input[type=date],
+.ds-field select,
+.ds-field textarea {
+  font-family: var(--sans);
+  font-weight: 300;
+  font-size: 1.5rem;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  padding: 0.5rem 0;
+  outline: none;
+  width: 100%;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.ds-field select { cursor: pointer; }
+.ds-field textarea { resize: vertical; min-height: 6rem; line-height: 1.65; }
+.ds-input:focus,
+.ds-field input:focus,
+.ds-field select:focus,
+.ds-field textarea:focus { border-bottom-color: var(--text); }
+.ds-check {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+.ds-check input { accent-color: #111; width: 1.4rem; height: 1.4rem; }
+
+.ds-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 2.4rem 3rem; }
+.ds-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.4rem 3rem; }
+.ds-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2.4rem 3rem; }
+.ds-span { grid-column: 1 / -1; }
+
+.muted { color: var(--text-muted); }
+.ds-note { font-size: 1.3rem; color: var(--text-muted); line-height: 1.6; }
+.ds-actions { display: flex; flex-wrap: wrap; gap: 3rem; align-items: center; }
+
+/* --- ARCHIVE: login --- */
+.ds-login {
+  min-height: 70vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ds-login form { width: min(36rem, 100%); display: flex; flex-direction: column; gap: 2.4rem; }
+
+/* --- ARCHIVE: toolbar --- */
+.ds-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 2rem 3rem;
+  margin-bottom: 5rem;
+}
+.ds-toolbar .ds-field { min-width: 14rem; }
+.ds-toolbar .ds-field.grow { flex: 1; min-width: 20rem; }
+
+/* --- ARCHIVE: works grid --- */
+.ds-works {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr));
+  gap: 5rem 3rem;
+}
+.ds-card { cursor: pointer; display: flex; flex-direction: column; gap: 1rem; }
+.ds-card-img {
+  aspect-ratio: 4 / 5;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  background: #fff;
+}
+.ds-card-img img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.ds-card-img.empty { border-bottom: 1px solid var(--border); }
+.ds-card-title {
+  font-family: var(--serif);
+  font-size: 1.6rem;
+  font-weight: 400;
+  line-height: 1.25;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+}
+.ds-card:hover .ds-card-title { opacity: 0.6; }
+.ds-card-sub { font-size: 1.2rem; color: var(--text-muted); line-height: 1.5; }
+.ds-card-price { font-size: 1.4rem; }
+.ds-tag {
+  font-size: 1.05rem;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-right: 1.2rem;
+}
+
+/* --- ARCHIVE: work form --- */
+.ds-work-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 6rem;
+  align-items: start;
+}
+.ds-work-media { position: sticky; top: 8rem; display: flex; flex-direction: column; gap: 2rem; }
+.ds-work-media .ds-main-img { max-height: 70vh; max-width: 100%; object-fit: contain; align-self: flex-start; }
+.ds-thumbs { display: flex; flex-wrap: wrap; gap: 1.5rem; }
+.ds-thumb { display: flex; flex-direction: column; gap: 0.4rem; width: 9rem; }
+.ds-thumb img { width: 9rem; height: 9rem; object-fit: contain; background: #fff; cursor: pointer; }
+.ds-thumb.cover img { outline: 1px solid var(--text); outline-offset: 3px; }
+.ds-work-fields { display: flex; flex-direction: column; gap: 5rem; }
+.ds-block { display: flex; flex-direction: column; gap: 2.4rem; }
+.ds-block > .cv-category { margin: 0; }
+.ds-block > .ds-btn, .ds-block > label.ds-btn { align-self: flex-start; }
+
+.ds-price-big {
+  font-family: var(--serif);
+  font-size: 2.6rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.1;
+}
+.ds-price-lines { list-style: none; display: flex; flex-direction: column; gap: 0.3rem; }
+.ds-price-lines li { font-size: 1.25rem; color: var(--text-muted); }
+
+/* CV-style rows (year | text) reused for lists */
+.ds-rows { display: flex; flex-direction: column; }
+.ds-rows li {
+  display: grid;
+  grid-template-columns: 10rem 1fr auto;
+  gap: 2rem;
+  padding: 0.8rem 0;
+  align-items: start;
+}
+.ds-rows li > .cv-year { padding-top: 0.15rem; }
+.ds-rows li > div { font-size: 1.35rem; font-weight: 300; line-height: 1.6; }
+.ds-rows li > .ds-row-actions { display: flex; gap: 2rem; align-items: baseline; }
+.ds-rows.check li { grid-template-columns: 2rem 10rem 1fr; cursor: pointer; }
+
+.ds-pick {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 2rem;
+}
+.ds-pick label { display: flex; flex-direction: column; gap: 0.6rem; cursor: pointer; font-size: 1.15rem; line-height: 1.35; }
+.ds-pick img { width: 100%; aspect-ratio: 1; object-fit: contain; background: #fff; opacity: 0.35; }
+.ds-pick input { display: none; }
+.ds-pick input:checked + img { opacity: 1; }
+
+/* --- MODAL (white, like the mobile menu overlay) --- */
+.ds-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  background: rgba(255, 255, 255, 0.97);
+  display: none;
+  align-items: flex-start;
+  justify-content: center;
+  overflow-y: auto;
+  padding: 8rem 3rem;
+}
+.ds-modal.open { display: flex; }
+.ds-modal-inner { width: min(64rem, 100%); display: flex; flex-direction: column; gap: 3rem; }
+.ds-modal-close {
+  position: fixed;
+  top: 1.5rem;
+  right: 2.5rem;
+  background: none;
+  border: none;
+  font-size: 4rem;
+  line-height: 1;
+  cursor: pointer;
+  font-family: var(--serif);
+  color: #111;
+}
+
+/* --- TOAST (like #draw-toast) --- */
+#ds-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 3rem;
+  transform: translateX(-50%) translateY(1rem);
+  background: #111;
+  color: #fff;
+  font-size: 1.3rem;
+  letter-spacing: 0.04em;
+  padding: 1rem 2rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s var(--ease), transform 0.25s var(--ease);
+  z-index: 1100;
+  max-width: 90vw;
+}
+#ds-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+.ds-log { font-size: 1.25rem; color: var(--text-muted); line-height: 1.6; max-height: 40vh; overflow-y: auto; }
+
+/* --- PUBLIC CATALOGUE --- */
+.cat-cover {
+  min-height: calc(100vh - 6rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 1.2rem;
+  padding: 8rem 3rem;
+}
+.cat-cover-name {
+  font-size: 2.6rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+.cat-cover-title { font-size: 1.5rem; }
+.cat-intro { max-width: 70rem; }
+.cat-intro p {
+  font-size: 1.5rem;
+  line-height: 1.75;
+  color: #111;
+  text-align: justify;
+  white-space: pre-line;
+}
+/* Works use the site's .work-card markup; details are always visible here */
+.cat-works .work-card { cursor: default; }
+.cat-works .work-cover { cursor: zoom-in; }
+.cat-works .work-overlay { opacity: 1; pointer-events: auto; }
+.cat-works .work-price { font-size: 1.4rem; color: #111; margin: 0; }
+.cat-works .work-overlay .work-text { white-space: pre-line; }
+.cat-contact { display: flex; flex-direction: column; gap: 0.8rem; }
+.cat-contact .contact-label { margin-top: 0; }
+.cat-empty {
+  min-height: 70vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cat-print-only { display: none; }
+
+/* --- MOBILE --- */
+@media (max-width: 768px) {
+  .ds-brand, .ds-link { font-size: 1.8rem; }
+  .ds-brand { padding: 1.5rem 7.5% 0.5rem; width: 100%; }
+  .ds-links { padding: 0 calc(7.5% - 1.2rem) 1rem; }
+  .ds-link { padding: 0.6rem 1.2rem; font-size: 1.5rem; }
+  .ds-grid-2, .ds-grid-3, .ds-grid-4, .ds-work-layout { grid-template-columns: 1fr; gap: 2.4rem; }
+  .ds-work-media { position: static; }
+  .ds-works { grid-template-columns: repeat(2, 1fr); gap: 3.5rem 2rem; }
+  .ds-rows li { grid-template-columns: 1fr; gap: 0.2rem; }
+  .ds-rows.check li { grid-template-columns: 2rem 1fr; }
+  .ds-rows.check li .cv-year { display: none; }
+  .ds-modal { padding: 6rem 7.5%; }
+  .cat-cover { padding: 4rem 7.5%; min-height: 60vh; }
+}
+
+/* --- PRINT / PDF (A4) --- */
+@media print {
+  @page { size: A4 portrait; margin: 16mm 16mm 18mm; }
+  html { font-size: 62.5%; }
+  html, body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .ds-nav, #cursor-dot, #lightbox, #ds-toast, .no-print { display: none !important; }
+  .cat-print-only { display: block; }
+  section { padding: 0 !important; }
+
+  .cat-cover {
+    min-height: 0;
+    height: 255mm;
+    padding: 0;
+    break-after: page;
+  }
+  .cat-cover-name { font-size: 3.2rem; }
+  .cat-intro-section { break-after: page; }
+  .cat-intro-section .section-head { padding-bottom: 2rem; margin-bottom: 2rem; }
+
+  .cat-works .section-head { display: none; }
+  .cat-works .work-card {
+    display: flex !important;
+    flex-direction: column !important;
+    break-inside: avoid;
+    break-after: page;
+    height: 255mm;
+  }
+  .cat-works .work-foot { order: 2; padding: 2.4rem 0 0.8rem !important; }
+  .cat-works .work-title { font-size: 2rem; font-weight: 700; }
+  .cat-works .work-img-wrap { order: 1; padding: 0 !important; display: block; text-align: left; }
+  .cat-works .work-cover {
+    width: auto !important;
+    max-width: 100% !important;
+    max-height: 175mm !important;
+    display: block;
+  }
+  .cat-works .work-overlay { order: 3; padding: 0 !important; gap: 0.6rem; }
+  .cat-works .work-overlay .work-sub,
+  .cat-works .work-overlay .work-medium { font-size: 1.35rem; }
+  .cat-works .work-price { font-size: 1.6rem; }
+  .cat-works .work-overlay .work-text { font-size: 1.25rem; max-width: none; }
+  .cat-contact-section { break-before: page; padding-top: 0 !important; }
+  footer { padding: 2rem 0 0; }
+}

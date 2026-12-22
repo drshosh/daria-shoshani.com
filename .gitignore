@@ -6,3 +6,6 @@ refrences/
 # Scan originals — kept locally, web-sized JPEGs are committed instead
 *.tiff
 *.tif
+
+# Source pricing doc + catalogue PDF (private; imported into /archive instead)
+archive and catalouge/

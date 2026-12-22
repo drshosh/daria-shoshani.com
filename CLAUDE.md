@@ -26,6 +26,12 @@ Hero → Works → Archive → About → CV → Contact + Draw (overlay canvas t
 
 **Draw**: SVG canvas with 38+ color swatches, eraser, PNG export, uploads to ImgBB, sends via EmailJS.
 
+**Private archive (`/archive/`)**: password login (Supabase Auth). Lists works, suggests prices, records sales and buyers, builds catalogues. Works can be marked *hidden* (visible only to Daria).
+
+**Hidden catalogue (`/catalogue/?c=<token>`)**: opens only with a secret link, has `noindex` and nothing on the site links to it. It shows available, non-hidden works only, through the `get_catalogue(token)` database function. "Download PDF" uses print CSS for A4.
+
+**Pricing** (`shared/pricing.js`): the base price is the March 2026 catalogue price, a price Daria set, or the formula (height + width [+ depth]) × € per linear cm for the category. On top of that: career milestones and exhibition bonuses dated after the base date. Rounded, never below a price already published; Daria's own price always wins. Run `node tools/check-pricing.js` after changing it.
+
 **Misc**: custom cursor, hover link previews (screenshot cache), smooth scroll, mobile hamburger nav, countdown intro video, nav color-change over hero.
 
 ## Publishing
@@ -42,10 +48,12 @@ After any `git commit`, the hook in `.claude/settings.local.json` auto-pushes to
 - **ImgBB**: hosts screenshots from the Draw feature
 - **EmailJS**: sends drawings via email from the Draw tool
 - **GitHub Pages**: hosting (custom domain in `CNAME` file)
+- **Supabase**: database, login and images for `/archive` and `/catalogue`. Schema and setup are in `tools/supabase/`; the URL and anon key are in `shared/supabase-config.js` (public by design). Never commit the service_role key.
 
 ## Conventions
 
 - No framework, no npm — keep it vanilla
-- All JS in `main.js`, all styles in `style.css`, no splitting
+- All JS in `main.js`, all styles in `style.css`, no splitting. Exception: `/archive` and `/catalogue` are standalone pages. They use `archive/archive.js`, `catalogue/catalogue.js` and `shared/*.js`, and load `style.css` plus `shared/catalogue.css`. The latter holds only new components, built from the site's own variables, so they look like the site.
+- `archive and catalouge/` (the source pricing doc and catalogue PDF) is gitignored. Keep it out of the public repo.
 - Gallery image dirs are inside `Images/` — run `update-gallery.sh` after reorganizing files
 - Commit messages are short and descriptive; publishing happens via `publish.sh` or git hook

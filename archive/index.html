@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Daria Shoshani — Archive</title>
+  <link rel="stylesheet" href="../style.css?v=6" />
+  <link rel="stylesheet" href="../shared/catalogue.css?v=1" />
+  <link rel="icon" href="../brand_assets/PAVICON.png" type="image/png" />
+</head>
+<body>
+
+  <nav class="ds-nav">
+    <a class="ds-brand" href="#works">Daria Shoshani</a>
+    <div class="ds-links" id="nav-links" hidden>
+      <a class="ds-link" href="#works" data-nav="works">Works</a>
+      <a class="ds-link" href="#sold" data-nav="sold">Sold</a>
+      <a class="ds-link" href="#catalogues" data-nav="catalogues">Catalogues</a>
+      <a class="ds-link" href="#settings" data-nav="settings">Settings</a>
+    </div>
+  </nav>
+
+  <main id="app">
+    <div class="cat-empty"><span class="label">Loading…</span></div>
+  </main>
+
+  <!-- MODAL -->
+  <div class="ds-modal" id="modal">
+    <button class="ds-modal-close" id="modal-close" aria-label="Close">&#215;</button>
+    <div class="ds-modal-inner" id="modal-body"></div>
+  </div>
+
+  <div id="ds-toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.min.js"></script>
+  <script src="../shared/supabase-config.js?v=1"></script>
+  <script src="../shared/pricing.js?v=1"></script>
+  <script src="../shared/cursor.js?v=1"></script>
+  <script src="archive.js?v=1"></script>
+</body>
+</html>
