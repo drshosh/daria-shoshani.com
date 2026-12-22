@@ -201,8 +201,15 @@
       const fd = new FormData(ev.target);
       const btn = ev.target.querySelector('button');
       btn.disabled = true;
-      const { error } = await sb.auth.signInWithPassword({ email: fd.get('email'), password: fd.get('password') });
-      if (error) { btn.disabled = false; renderLogin('Wrong email or password.'); return; }
+      const { error } = await sb.auth.signInWithPassword({ email: String(fd.get('email')).trim(), password: fd.get('password') });
+      if (error) {
+        btn.disabled = false;
+        const code = error.code || '';
+        renderLogin(code === 'invalid_credentials' ? 'Wrong email or password.'
+          : code === 'email_not_confirmed' ? 'This email is not confirmed yet. Confirm the user in Supabase (Authentication → Users).'
+          : `Login failed: ${error.message || code || 'unknown error'}`);
+        return;
+      }
       await enter();
     });
   }
