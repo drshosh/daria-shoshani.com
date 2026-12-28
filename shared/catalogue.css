@@ -29,6 +29,8 @@
   align-items: center;
 }
 .ds-brand { padding: 1.5rem 3rem; }
+/* Catalogue: the bar is transparent and stays pinned, like the homepage's #site-nav */
+.ds-nav.cat-nav { background: transparent; }
 .ds-links { display: flex; flex-wrap: wrap; }
 .ds-link {
   padding: 1.5rem 2.2rem;
@@ -280,6 +282,8 @@
   letter-spacing: 0.01em;
 }
 .cat-cover-title { font-size: 1.5rem; }
+/* The name is already in the pinned bar; the cover repeats it only in the PDF */
+@media screen { .cat-cover .cat-cover-name { display: none; } }
 .cat-cover-email { font-size: 1.5rem; color: #111; text-decoration: underline; text-underline-offset: 0.3em; width: fit-content; }
 .cat-cover-email:hover { color: var(--text-muted); }
 .cat-intro-section { padding-top: 4rem; padding-bottom: 2rem; }
