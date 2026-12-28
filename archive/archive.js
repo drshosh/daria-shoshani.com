@@ -263,7 +263,7 @@
     if (w.hidden) tags.push('Hidden');
     if (w.status !== 'available') tags.push(label(P.STATUSES, w.status));
     if (w.price_on_request) tags.push('Price on request');
-    else if (w.current_price == null && w.status !== 'sold') tags.push('Price TBD');
+    else if (w.current_price == null && !GONE.includes(w.status)) tags.push('Price TBD');
     return tags.map((t) => `<span class="ds-tag">${esc(t)}</span>`).join('');
   }
 
@@ -423,13 +423,13 @@
 
             <div class="ds-actions">
               <button class="ds-btn" type="submit" id="save-btn">Save</button>
-              ${!isNew && d.status !== 'sold' ? '<button class="ds-btn" type="button" id="sold-btn">Mark as sold</button>' : ''}
+              ${!isNew && !GONE.includes(d.status) ? '<button class="ds-btn" type="button" id="sold-btn">Sold / gifted / traded</button>' : ''}
               ${!isNew ? '<button class="ds-btn" type="button" id="dup-btn">Duplicate</button>' : ''}
               ${!isNew ? '<button class="ds-btn muted" type="button" id="delete-btn">Delete</button>' : ''}
               <a class="ds-btn muted" href="#works">Back</a>
             </div>
 
-            ${sales.length ? `<div class="ds-block"><h3 class="cv-category">Sales</h3><ul class="ds-rows">${sales.map(saleRow).join('')}</ul></div>` : ''}
+            ${sales.length ? `<div class="ds-block"><h3 class="cv-category">Sold / gifted / traded</h3><ul class="ds-rows">${sales.map(saleRow).join('')}</ul></div>` : ''}
             ${history.length ? `<div class="ds-block"><h3 class="cv-category">Price history</h3><ul class="ds-rows">${history.map((h) => `
               <li><span class="cv-year">${esc(fmtDate(h.date))}</span><div>${esc(P.fmtPrice(h.price))} <span class="muted">— ${esc(h.reason || '')}</span></div><span></span></li>`).join('')}</ul></div>` : ''}
           </div>
@@ -576,6 +576,10 @@
 
     const soldBtn = document.getElementById('sold-btn');
     if (soldBtn) soldBtn.addEventListener('click', () => saleModal(w, null));
+    form.addEventListener('click', (ev) => {
+      const b = ev.target.closest('[data-sale-edit]');
+      if (b) saleModal(null, byId(S.sales, b.dataset.saleEdit));
+    });
     const dupBtn = document.getElementById('dup-btn');
     if (dupBtn) dupBtn.addEventListener('click', async () => {
       if (!confirm(`Make a copy of “${w.title}”? It gets the same photos, details, exhibitions and price. Sales are not copied.`)) return;
@@ -585,7 +589,7 @@
         for (const k of ['title', 'year', 'category', 'medium', 'height', 'width', 'depth', 'parts', 'dims_note',
           'framed', 'location', 'images', 'description', 'notes', 'status', 'hidden', 'base_price', 'base_source',
           'base_date', 'production_cost', 'price_override', 'price_on_request', 'current_price', 'sort_order']) row[k] = w[k];
-        if (row.status === 'sold') row.status = 'available';
+        if (GONE.includes(row.status)) row.status = 'available';
         const copy = await q(sb.from('works').insert(row).select().single());
         S.works.push(copy);
         const exIds = S.links.filter((l) => l.work_id === w.id).map((l) => l.exhibition_id);
@@ -649,61 +653,95 @@
   // =========================================
   // SALES
   // =========================================
+  // A sales row is a sale, a gift or a trade (column `kind`).
+  const KINDS = [['sale', 'Sold'], ['gift', 'Gifted'], ['trade', 'Traded']];
+  const KIND_STATUS = { sale: 'sold', gift: 'gifted', trade: 'traded' };
+  const GONE = ['sold', 'gifted', 'traded'];
+  const kindOf = (s) => s.kind || 'sale';
+
   function saleRow(s) {
     const net = s.commission_pct ? ` <span class="muted">(${esc(s.commission_pct)}% commission → ${esc(P.fmtPrice(s.price * (1 - s.commission_pct / 100), s.currency))})</span>` : '';
     return `<li><span class="cv-year">${esc(fmtDate(s.date))}</span>
-      <div><a href="${s.work_id ? '#work/' + s.work_id : '#sold'}">${esc(s.work_title || 'Untitled')}</a> — ${esc(P.fmtPrice(s.price, s.currency))}${net}
-        <br><span class="muted">${esc([s.buyer_name, s.buyer_contact, s.channel].filter(Boolean).join(' · '))}</span>
+      <div><a href="${s.work_id ? '#work/' + s.work_id : '#sold'}">${esc(s.work_title || 'Untitled')}</a>${kindOf(s) === 'sale' ? ' — ' + esc(P.fmtPrice(s.price, s.currency)) + net
+          : ` — ${esc(label(KINDS, kindOf(s)))}${s.price != null ? ` <span class="muted">(value ${esc(P.fmtPrice(s.price, s.currency))})</span>` : ''}`}
+        <br><span class="muted">${esc([s.buyer_name, s.buyer_contact, kindOf(s) === 'sale' ? s.channel : null].filter(Boolean).join(' · '))}</span>
+        ${s.received ? `<br><span class="muted">Received: ${esc(s.received)}</span>` : ''}
         ${s.notes ? `<br><span class="muted">${esc(s.notes)}</span>` : ''}</div>
       <span class="ds-row-actions"><button type="button" class="ds-btn small muted" data-sale-edit="${s.id}">Edit</button></span></li>`;
   }
 
   function saleModal(w, sale) {
-    const d = sale || { date: today(), price: w ? w.current_price : null, currency: 'EUR', buyer_name: '', buyer_contact: '', channel: 'Studio', commission_pct: null, notes: '' };
+    const d = sale || { kind: 'sale', date: today(), price: w ? w.current_price : null, currency: 'EUR', buyer_name: '', buyer_contact: '', channel: 'Studio', commission_pct: null, received: '', notes: '' };
+    const kind0 = kindOf(d);
     openModal(`
-      <span class="label">${sale ? 'Edit sale' : 'Mark as sold'} — ${esc(sale ? sale.work_title : w.title)}</span>
+      <span class="label">${sale ? 'Edit record' : 'Sold / gifted / traded'} — ${esc(sale ? sale.work_title : w.title)}</span>
       <form id="sale-form" class="ds-block">
+        <label class="ds-field"><span class="label">What happened</span><select name="kind">${options([['sale', 'Sold'], ['gift', 'Gifted'], ['trade', 'Traded']], kind0)}</select></label>
         <div class="ds-grid-3">
           <label class="ds-field"><span class="label">Date</span><input type="date" name="date" value="${esc(d.date)}" required></label>
-          <label class="ds-field"><span class="label">Price</span><input type="number" name="price" value="${esc(d.price)}" required></label>
+          <label class="ds-field"><span class="label" data-k-label="price">Price</span><input type="number" name="price" value="${esc(d.price)}"></label>
           <label class="ds-field"><span class="label">Currency</span><select name="currency">${options([['EUR', 'EUR'], ['ILS', 'ILS'], ['USD', 'USD'], ['GBP', 'GBP'], ['CHF', 'CHF']], d.currency)}</select></label>
         </div>
         <div class="ds-grid-2">
-          <label class="ds-field"><span class="label">Buyer</span><input type="text" name="buyer_name" value="${esc(d.buyer_name)}"></label>
-          <label class="ds-field"><span class="label">Buyer contact</span><input type="text" name="buyer_contact" value="${esc(d.buyer_contact)}" placeholder="Email, phone, address"></label>
-          <label class="ds-field"><span class="label">Sold through</span><select name="channel">${options([['Studio', 'Studio / direct'], ['Gallery', 'Gallery'], ['Fair', 'Fair'], ['Exhibition', 'Exhibition'], ['Online', 'Online'], ['Other', 'Other']], d.channel)}</select></label>
-          <label class="ds-field"><span class="label">Commission %</span><input type="number" name="commission_pct" value="${esc(d.commission_pct)}" placeholder="e.g. 50 for a gallery"></label>
+          <label class="ds-field"><span class="label" data-k-label="buyer">Buyer</span><input type="text" name="buyer_name" value="${esc(d.buyer_name)}"></label>
+          <label class="ds-field"><span class="label">Contact</span><input type="text" name="buyer_contact" value="${esc(d.buyer_contact)}" placeholder="Email, phone, address"></label>
+          <label class="ds-field" data-k="sale"><span class="label">Sold through</span><select name="channel">${options([['Studio', 'Studio / direct'], ['Gallery', 'Gallery'], ['Fair', 'Fair'], ['Exhibition', 'Exhibition'], ['Online', 'Online'], ['Other', 'Other']], d.channel)}</select></label>
+          <label class="ds-field" data-k="sale"><span class="label">Commission %</span><input type="number" name="commission_pct" value="${esc(d.commission_pct)}" placeholder="e.g. 50 for a gallery"></label>
         </div>
+        <label class="ds-field" data-k="trade"><span class="label">What you received in return</span><input type="text" name="received" value="${esc(d.received || '')}" placeholder="e.g. a drawing by …"></label>
         <label class="ds-field"><span class="label">Notes</span><textarea name="notes" rows="3">${esc(d.notes)}</textarea></label>
-        <p class="ds-note">Sales and buyers are private: they never appear in a catalogue. A sold work leaves every catalogue.</p>
+        <p class="ds-note">This is private: it never appears in a catalogue, and the work leaves every catalogue.</p>
         <div class="ds-actions">
           <button class="ds-btn" type="submit">Save</button>
-          ${sale ? '<button class="ds-btn muted" type="button" id="sale-del">Delete this sale</button>' : ''}
+          ${sale ? '<button class="ds-btn muted" type="button" id="sale-del">Delete this record</button>' : ''}
         </div>
       </form>`);
-    document.getElementById('sale-form').addEventListener('submit', async (ev) => {
+    const form = document.getElementById('sale-form');
+    const priceInput = form.elements.price;
+    const sync = () => {
+      const k = form.elements.kind.value;
+      form.querySelectorAll('[data-k]').forEach((el) => { el.hidden = el.dataset.k !== k; });
+      form.querySelector('[data-k-label="price"]').textContent = k === 'sale' ? 'Price' : 'Value (optional)';
+      form.querySelector('[data-k-label="buyer"]').textContent = k === 'sale' ? 'Buyer' : k === 'gift' ? 'Given to' : 'Traded with';
+      priceInput.required = k === 'sale';
+    };
+    form.elements.kind.addEventListener('change', sync);
+    sync();
+    form.addEventListener('submit', async (ev) => {
       ev.preventDefault();
-      const fd = new FormData(ev.target);
+      const fd = new FormData(form);
+      const kind = fd.get('kind');
       const row = {
-        date: fd.get('date'), price: num(fd.get('price')), currency: fd.get('currency'),
+        kind, date: fd.get('date'), price: num(fd.get('price')), currency: fd.get('currency'),
         buyer_name: fd.get('buyer_name').trim() || null, buyer_contact: fd.get('buyer_contact').trim() || null,
-        channel: fd.get('channel'), commission_pct: num(fd.get('commission_pct')), notes: fd.get('notes').trim() || null,
+        channel: kind === 'sale' ? fd.get('channel') : null,
+        commission_pct: kind === 'sale' ? num(fd.get('commission_pct')) : null,
+        received: kind === 'trade' ? (fd.get('received').trim() || null) : null,
+        notes: fd.get('notes').trim() || null,
       };
-      if (sale) {
-        Object.assign(sale, await q(sb.from('sales').update(row).eq('id', sale.id).select().single()));
-      } else {
-        Object.assign(row, { work_id: w.id, work_title: `${w.title}${w.year ? ', ' + w.year : ''}` });
-        S.sales.unshift(await q(sb.from('sales').insert(row).select().single()));
-        await q(sb.from('works').update({ status: 'sold', updated_at: new Date().toISOString() }).eq('id', w.id));
-        w.status = 'sold';
+      try {
+        const work = w || byId(S.works, sale && sale.work_id);
+        if (sale) {
+          Object.assign(sale, await q(sb.from('sales').update(row).eq('id', sale.id).select().single()));
+        } else {
+          Object.assign(row, { work_id: w.id, work_title: `${w.title}${w.year ? ', ' + w.year : ''}` });
+          S.sales.unshift(await q(sb.from('sales').insert(row).select().single()));
+        }
+        // keep the work's status in step with what happened
+        if (work && (!sale || GONE.includes(work.status)) && work.status !== KIND_STATUS[kind]) {
+          await q(sb.from('works').update({ status: KIND_STATUS[kind], updated_at: new Date().toISOString() }).eq('id', work.id));
+          work.status = KIND_STATUS[kind];
+        }
+        closeModal();
+        toast(sale ? 'Updated' : `Marked as ${label(KINDS, kind).toLowerCase()}`);
+        route();
+      } catch (e) {
+        toast(/kind|received|status/.test(e.message || '') ? 'Run the Gifted/Traded SQL in Supabase first (see tools/supabase/README.md)' : (e.message || 'Could not save'), 6000);
       }
-      closeModal();
-      toast(sale ? 'Sale updated' : 'Marked as sold');
-      route();
     });
     const del = document.getElementById('sale-del');
     if (del) del.addEventListener('click', async () => {
-      if (!confirm('Delete this sale record? The work keeps its current status.')) return;
+      if (!confirm('Delete this record? The work keeps its current status.')) return;
       await q(sb.from('sales').delete().eq('id', sale.id));
       S.sales = S.sales.filter((s) => s.id !== sale.id);
       closeModal();
@@ -713,7 +751,10 @@
 
   function renderSold() {
     const years = {};
-    for (const s of S.sales) {
+    const salesOnly = S.sales.filter((s) => kindOf(s) === 'sale');
+    const gifts = S.sales.filter((s) => kindOf(s) === 'gift');
+    const trades = S.sales.filter((s) => kindOf(s) === 'trade');
+    for (const s of salesOnly) {
       const y = yearOf(s.date);
       years[y] = years[y] || { n: 0, byCur: {} };
       years[y].n++;
@@ -723,19 +764,23 @@
       <li><span class="cv-year">${esc(y)}</span><div>${years[y].n} ${years[y].n === 1 ? 'work' : 'works'} — ${Object.entries(years[y].byCur).map(([c, t]) => esc(P.fmtPrice(t, c))).join(' + ')}</div><span></span></li>`).join('');
     app.innerHTML = `
       <section>
-        <div class="section-head"><span class="label">Sold works — private</span></div>
+        <div class="section-head"><span class="label">Sold, gifted &amp; traded — private</span></div>
         ${S.sales.length ? `
         <div class="cv-layout">
           <div class="cv-col">
             <h3 class="cv-category">By year</h3>
-            <ul class="ds-rows">${yearRows}</ul>
+            ${yearRows ? `<ul class="ds-rows">${yearRows}</ul>` : '<p class="ds-note">No sales yet.</p>'}
+            <p class="ds-note" style="margin-top:2rem">Totals count sales only, not gifts or trades.</p>
             <div class="ds-actions" style="margin-top:4rem"><button class="ds-btn small" id="csv-btn">Export CSV</button></div>
           </div>
           <div class="cv-col">
-            <h3 class="cv-category">Sales</h3>
-            <ul class="ds-rows" id="sales-list">${S.sales.map(saleRow).join('')}</ul>
+            <div id="sales-list">
+              ${salesOnly.length ? `<h3 class="cv-category">Sold</h3><ul class="ds-rows">${salesOnly.map(saleRow).join('')}</ul>` : ''}
+              ${gifts.length ? `<h3 class="cv-category" style="margin-top:5rem">Gifted</h3><ul class="ds-rows">${gifts.map(saleRow).join('')}</ul>` : ''}
+              ${trades.length ? `<h3 class="cv-category" style="margin-top:5rem">Traded</h3><ul class="ds-rows">${trades.map(saleRow).join('')}</ul>` : ''}
+            </div>
           </div>
-        </div>` : '<p class="ds-note">No sales recorded yet. Open a work and choose “Mark as sold”.</p>'}
+        </div>` : '<p class="ds-note">Nothing recorded yet. Open a work and choose “Sold / gifted / traded”.</p>'}
       </section>`;
     const list = document.getElementById('sales-list');
     if (list) list.addEventListener('click', (ev) => {
@@ -744,12 +789,12 @@
     });
     const csv = document.getElementById('csv-btn');
     if (csv) csv.addEventListener('click', () => {
-      const cols = ['date', 'work_title', 'price', 'currency', 'buyer_name', 'buyer_contact', 'channel', 'commission_pct', 'notes'];
+      const cols = ['kind', 'date', 'work_title', 'price', 'currency', 'buyer_name', 'buyer_contact', 'channel', 'commission_pct', 'received', 'notes'];
       const cell = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
       const text = [cols.join(','), ...S.sales.map((s) => cols.map((c) => cell(s[c])).join(','))].join('\n');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/csv' }));
-      a.download = `daria-shoshani-sales-${today()}.csv`;
+      a.download = `daria-shoshani-sold-gifted-traded-${today()}.csv`;
       a.click();
     });
   }

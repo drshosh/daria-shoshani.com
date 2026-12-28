@@ -60,6 +60,7 @@
 
 /* --- FORMS: underline only, body font --- */
 .ds-field { display: flex; flex-direction: column; gap: 0.4rem; }
+.ds-field[hidden] { display: none; }
 .ds-field > .label { display: block; }
 .ds-input,
 .ds-field input[type=text],

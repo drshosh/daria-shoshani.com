@@ -35,7 +35,7 @@ create table if not exists public.works (
   description     text,
   notes           text,
   status          text not null default 'available'
-                  check (status in ('available','reserved','sold','not_for_sale','collection')),
+                  check (status in ('available','reserved','sold','not_for_sale','collection','gifted','traded')),
   hidden          boolean not null default false,
   base_price      numeric,
   base_source     text not null default 'formula' check (base_source in ('formula','manual','march2026')),
@@ -98,6 +98,15 @@ create table if not exists public.sales (
   notes          text,
   created_at     timestamptz not null default now()
 );
+
+-- Gifted / traded (added Dec 2026). Also upgrades projects created before.
+alter table public.works drop constraint if exists works_status_check;
+alter table public.works add constraint works_status_check
+  check (status in ('available','reserved','sold','not_for_sale','collection','gifted','traded'));
+alter table public.sales add column if not exists kind text not null default 'sale';
+alter table public.sales drop constraint if exists sales_kind_check;
+alter table public.sales add constraint sales_kind_check check (kind in ('sale','gift','trade'));
+alter table public.sales add column if not exists received text;
 
 create table if not exists public.catalogues (
   id          uuid primary key default gen_random_uuid(),

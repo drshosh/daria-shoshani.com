@@ -41,6 +41,18 @@ python3 -m venv /tmp/venv && /tmp/venv/bin/pip install pymupdf python-docx pillo
 Then open `daria-shoshani.com/archive`, log in, go to **Settings → Import**, and select `seed.json` together with every file in `/tmp/march-import/images/`, all in one selection.
 The import creates 96 works and 113 images. It skips works that are already in the archive, so it is safe to repeat. At the end, the +10% from the milestones is applied.
 
+## Upgrade: Gifted / Traded (projects set up before 28 Dec 2026)
+Run this once in the SQL editor:
+```sql
+alter table public.works drop constraint if exists works_status_check;
+alter table public.works add constraint works_status_check
+  check (status in ('available','reserved','sold','not_for_sale','collection','gifted','traded'));
+alter table public.sales add column if not exists kind text not null default 'sale';
+alter table public.sales drop constraint if exists sales_kind_check;
+alter table public.sales add constraint sales_kind_check check (kind in ('sale','gift','trade'));
+alter table public.sales add column if not exists received text;
+```
+
 ## Checks
 - `node tools/check-pricing.js /tmp/march-import/seed.json` checks the pricing rules. It also lists every March price next to its price today.
 - Logged out, `https://xxxx.supabase.co/rest/v1/works?select=*` with the anon key must return `[]` or an error.

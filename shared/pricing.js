@@ -32,6 +32,8 @@
     ['sold', 'Sold'],
     ['not_for_sale', 'Not for sale'],
     ['collection', 'In a collection'],
+    ['gifted', 'Gifted'],
+    ['traded', 'Traded'],
   ];
 
   const EXHIBITION_KINDS = [
