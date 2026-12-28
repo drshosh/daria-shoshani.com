@@ -72,11 +72,13 @@
       <footer><span>© ${new Date().getFullYear()} Daria Shoshani</span><span>${esc(cat.title || '')}</span></footer>`;
 
     pdfBtn.hidden = false;
-    bindLightbox(works);
+    shown = works.map((w, i) => i);
+    bindViewer(works, cat);
     bindFilters(works);
   }
 
   // --- Filters (like the archive's, for the visitor). The PDF prints what is shown. ---
+  let shown = [];   // indexes of the works currently shown, in order (the viewer follows it)
   const F = { q: '', category: '', year: '', exhibited: '', sort: 'order', view: 'grid' };
   const pairs = (arr) => arr.map((v) => (Array.isArray(v) ? v : [v, v]));
   const opts = (list, sel) => pairs(list).map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(sel) ? ' selected' : ''}>${esc(t)}</option>`).join('');
@@ -120,13 +122,14 @@
         (!F.year || String(w.year) === F.year) &&
         (!F.exhibited || !!w.exhibited === (F.exhibited === 'yes')));
       if (SORT[F.sort]) list = list.slice().sort((a, b) => SORT[F.sort](a.w, b.w) || a.i - b.i);
+      shown = list.map((x) => x.i);
       count.textContent = list.length === works.length ? `Works · ${works.length}` : `Works · ${list.length} of ${works.length}`;
       grid.classList.toggle('as-grid', F.view === 'grid');
       grid.classList.toggle('as-full', F.view === 'full');
       grid.scrollLeft = 0;
       fullNav.hidden = F.view !== 'full' || list.length < 2;
       grid.innerHTML = works.length
-        ? (list.map(({ w, i }) => workHtml(w, i, F.view === 'grid')).join('') || '<p class="ds-note" style="padding:0 3rem">No works match.</p>')
+        ? (list.map(({ w, i }) => (F.view === 'full' ? fullHtml(w, i) : workHtml(w, i, F.view === 'grid'))).join('') || '<p class="ds-note" style="padding:0 3rem">No works match.</p>')
         : '<p class="ds-note" style="padding:0 3rem">No works in this catalogue at the moment.</p>';
       updatePos();
     };
@@ -159,7 +162,7 @@
       if (Math.abs(wheelSum) > 30) { go(wheelSum > 0 ? 1 : -1); wheelSum = 0; wheelLock = Date.now() + 650; }
     }, { passive: false });
     document.addEventListener('keydown', (ev) => {
-      if (F.view !== 'full' || document.getElementById('lightbox').classList.contains('open')) return;
+      if (F.view !== 'full' || document.getElementById('viewer').classList.contains('open')) return;
       if (/input|select|textarea/i.test(ev.target.tagName)) return;
       if (ev.key === 'ArrowRight') { ev.preventDefault(); go(1); }
       if (ev.key === 'ArrowLeft') { ev.preventDefault(); go(-1); }
@@ -172,6 +175,37 @@
     // the PDF always uses full-size images, one work per page
     pdfBtn.addEventListener('click', () => { if (F.view !== 'list') { const v = F.view; F.view = 'list'; draw(); F.view = v; } }, true);
     window.addEventListener('afterprint', () => { if (F.view !== 'list') draw(); });
+  }
+
+  // Details block shared by the Full view and the viewer
+  const catLabel = (k) => (P.CATEGORIES.find((c) => c[0] === k) || [k, ''])[1];
+  const field = (label, value) => (value ? `<div class="cat-viewer-field"><span class="label">${esc(label)}</span><p>${value}</p></div>` : '');
+  function infoHtml(w, counter) {
+    let price = '';
+    if (w.price_on_request) price = 'Price on request';
+    else if (w.price != null) price = P.fmtPrice(w.price);
+    const subject = encodeURIComponent(`Inquiry: ${w.title}${w.year ? ', ' + w.year : ''}`);
+    return `
+          ${counter ? `<span class="label">${esc(counter)}</span>` : ''}
+          <h2 class="cat-viewer-title">${esc(w.title)}</h2>
+          <div class="cat-viewer-grid">
+            ${field('Year', esc(w.year || ''))}
+            ${field('Category', esc(catLabel(w.category)))}
+          </div>
+          ${field('Medium', esc((w.medium || '') + (w.framed ? ', framed' : '')))}
+          ${field('Size', esc(P.fmtDims(w)))}
+          ${price ? `<div class="cat-viewer-field"><span class="label">Price</span><p class="cat-viewer-price">${esc(price)}</p></div>` : ''}
+          ${w.description ? field('About the work', esc(w.description)) : ''}
+          <a class="cat-cover-email" href="mailto:daria.l.sh@gmail.com?subject=${subject}">Inquire about this work</a>`;
+  }
+
+  function fullHtml(w, i) {
+    const img = (w.images || [])[0];
+    return `
+      <article class="work-card cat-full-card" data-i="${i}">
+        <div class="cat-full-media">${img ? `<img src="${esc(imgUrl(img))}" class="work-cover" loading="lazy" alt="${esc(w.title)}" data-i="${i}" />` : '<div class="work-no-img"></div>'}</div>
+        <div class="cat-viewer-info">${infoHtml(w)}</div>
+      </article>`;
   }
 
   function workHtml(w, i, small) {
@@ -213,37 +247,69 @@
     window.print();
   });
 
-  // --- Lightbox (same structure as the homepage) ---
-  function bindLightbox(works) {
-    const lb = document.getElementById('lightbox');
-    const media = document.getElementById('lb-media');
-    const caption = document.getElementById('lb-caption');
-    const counter = document.getElementById('lb-counter');
-    let list = [], pos = 0;
-    const show = () => {
-      media.innerHTML = `<img src="${esc(imgUrl(list[pos].src))}" alt="">`;
-      caption.textContent = list[pos].caption;
-      counter.textContent = list.length > 1 ? `${pos + 1} / ${list.length}` : '';
-      caption.style.color = 'rgba(0,0,0,0.75)';
-      counter.style.color = 'rgba(0,0,0,0.55)';
+  // --- Viewer: a work's picture with its details, like the archive's work page; arrows go to the next work ---
+  function bindViewer(works, cat) {
+    const v = document.createElement('div');
+    v.id = 'viewer';
+    v.className = 'cat-viewer';
+    v.setAttribute('role', 'dialog');
+    v.setAttribute('aria-modal', 'true');
+    v.innerHTML = `
+      <button type="button" class="cat-viewer-close ds-btn" aria-label="Close">&#215;</button>
+      <button type="button" class="cat-viewer-arrow prev ds-btn" aria-label="Previous work">&#8592;</button>
+      <button type="button" class="cat-viewer-arrow next ds-btn" aria-label="Next work">&#8594;</button>
+      <div class="cat-viewer-body"></div>`;
+    document.body.appendChild(v);
+    const body = v.querySelector('.cat-viewer-body');
+    let pos = 0, img = 0;
+    const render = () => {
+      const i = shown[pos];
+      const w = works[i];
+      const imgs = w.images || [];
+      img = Math.min(img, Math.max(0, imgs.length - 1));
+      body.innerHTML = `
+        <div class="cat-viewer-media">
+          ${imgs.length ? `<img class="cat-viewer-img" src="${esc(imgUrl(imgs[img]))}" alt="${esc(w.title)}">` : '<div class="work-no-img"></div>'}
+          ${imgs.length > 1 ? `<div class="cat-viewer-thumbs">${imgs.map((p, k) => `
+            <button type="button" class="cat-viewer-thumb${k === img ? ' on' : ''}" data-img="${k}"><img src="${esc(imgUrl(/^https?:/.test(p) ? p : 'thumbs/' + p))}" alt=""></button>`).join('')}</div>` : ''}
+        </div>
+        <div class="cat-viewer-info">${infoHtml(w, `${pos + 1} / ${shown.length}`)}
+        </div>`;
+      v.querySelector('.prev').hidden = shown.length < 2;
+      v.querySelector('.next').hidden = shown.length < 2;
+      body.scrollTop = 0;
     };
+    const open = (i) => {
+      pos = Math.max(0, shown.indexOf(i));
+      img = 0;
+      render();
+      v.classList.add('open');
+      document.documentElement.style.overflow = 'hidden';
+    };
+    const close = () => { v.classList.remove('open'); document.documentElement.style.overflow = ''; };
+    const step = (d) => { if (shown.length > 1) { pos = (pos + d + shown.length) % shown.length; img = 0; render(); } };
     root.addEventListener('click', (ev) => {
-      const img = ev.target.closest('.work-cover');
-      if (!img) return;
-      const w = works[+img.dataset.i];
-      list = (w.images || []).map((src) => ({ src, caption: [w.title, w.year].filter(Boolean).join(', ') }));
-      pos = 0;
-      show();
-      lb.classList.add('open');
+      const c = ev.target.closest('.work-cover');
+      if (c) open(+c.dataset.i);
     });
-    const close = () => lb.classList.remove('open');
-    const step = (d) => { if (list.length) { pos = (pos + d + list.length) % list.length; show(); } };
-    document.getElementById('lb-close').addEventListener('click', close);
-    document.getElementById('lb-prev').addEventListener('click', () => step(-1));
-    document.getElementById('lb-next').addEventListener('click', () => step(1));
-    lb.addEventListener('click', (ev) => { if (ev.target === lb || ev.target.id === 'lb-bg') close(); });
+    v.querySelector('.cat-viewer-close').addEventListener('click', close);
+    v.querySelector('.prev').addEventListener('click', () => step(-1));
+    v.querySelector('.next').addEventListener('click', () => step(1));
+    body.addEventListener('click', (ev) => {
+      const t = ev.target.closest('[data-img]');
+      if (t) { img = +t.dataset.img; render(); }
+    });
+    // swipe on phones
+    let x0 = null;
+    v.addEventListener('touchstart', (ev) => { x0 = ev.touches[0].clientX; }, { passive: true });
+    v.addEventListener('touchend', (ev) => {
+      if (x0 == null) return;
+      const dx = ev.changedTouches[0].clientX - x0;
+      if (Math.abs(dx) > 60) step(dx < 0 ? 1 : -1);
+      x0 = null;
+    });
     document.addEventListener('keydown', (ev) => {
-      if (!lb.classList.contains('open')) return;
+      if (!v.classList.contains('open')) return;
       if (ev.key === 'Escape') close();
       if (ev.key === 'ArrowLeft') step(-1);
       if (ev.key === 'ArrowRight') step(1);
