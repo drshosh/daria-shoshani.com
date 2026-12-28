@@ -386,7 +386,7 @@
                 ${[['A5', 21, 14.8], ['A4', 29.7, 21], ['A3', 42, 29.7], ['A2', 59.4, 42]].map(([n, h, wd]) => `<button type="button" class="ds-btn small" data-size="${h},${wd}">${n}</button>`).join('')}
                 <button type="button" class="ds-btn small muted" data-size="swap" title="Swap height and width">Landscape ⇄</button>
               </div>
-              <label class="ds-field"><span class="label">Dimensions as written (optional)</span><input type="text" name="dims_note" value="${esc(d.dims_note)}" placeholder="e.g. Triptych, 22×21 cm each"></label>
+              <label class="ds-field"><span class="label">Dimensions as written (optional — shown instead of the sizes above)</span><input type="text" name="dims_note" value="${esc(d.dims_note)}" placeholder="e.g. Triptych, 22×21 cm each"></label>
               <label class="ds-check"><input type="checkbox" name="framed"${d.framed ? ' checked' : ''}> Framed</label>
             </div>
 
@@ -522,6 +522,13 @@
       document.getElementById('price-lines').innerHTML = r.lines.concat(suggestion).map((l) => `<li>${esc(l)}</li>`).join('');
     };
     form.addEventListener('input', updatePrice);
+    // "Dimensions as written" is shown instead of the numbers, so a stale one
+    // (e.g. copied by Duplicate) would hide a new size: clear it when the size changes.
+    const clearStaleNote = () => {
+      const note = form.elements.dims_note;
+      if (note.value.trim()) { note.value = ''; toast('Cleared “Dimensions as written” so the new size is shown', 3500); }
+    };
+    ['height', 'width', 'depth'].forEach((n) => form.elements[n].addEventListener('change', clearStaleNote));
     // A-size buttons for works on paper (portrait; "Landscape" swaps)
     const sizes = document.getElementById('paper-sizes');
     form.elements.category.addEventListener('change', () => { sizes.hidden = form.elements.category.value !== 'paper'; });
@@ -529,6 +536,7 @@
       const b = ev.target.closest('[data-size]');
       if (!b) return;
       const H = form.elements.height, W = form.elements.width;
+      clearStaleNote();
       if (b.dataset.size === 'swap') [H.value, W.value] = [W.value, H.value];
       else {
         const [h, wd] = b.dataset.size.split(',');
