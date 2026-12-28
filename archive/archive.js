@@ -102,8 +102,10 @@
     await q(sb.storage.from(BUCKET).upload('thumbs/' + path, thumb, opts));
     return path;
   }
-  async function removeImages(paths) {
-    const own = paths.filter((p) => p && !/^https?:/.test(p));
+  /** Deletes image files, except ones another work still uses (duplicates share photos). */
+  async function removeImages(paths, skipWorkId) {
+    const inUse = new Set(S.works.filter((x) => x.id !== skipWorkId).flatMap((x) => x.images || []));
+    const own = paths.filter((p) => p && !/^https?:/.test(p) && !inUse.has(p));
     if (own.length) await sb.storage.from(BUCKET).remove(own.concat(own.map((p) => 'thumbs/' + p)));
   }
 
@@ -422,6 +424,7 @@
             <div class="ds-actions">
               <button class="ds-btn" type="submit" id="save-btn">Save</button>
               ${!isNew && d.status !== 'sold' ? '<button class="ds-btn" type="button" id="sold-btn">Mark as sold</button>' : ''}
+              ${!isNew ? '<button class="ds-btn" type="button" id="dup-btn">Duplicate</button>' : ''}
               ${!isNew ? '<button class="ds-btn muted" type="button" id="delete-btn">Delete</button>' : ''}
               <a class="ds-btn muted" href="#works">Back</a>
             </div>
@@ -573,11 +576,40 @@
 
     const soldBtn = document.getElementById('sold-btn');
     if (soldBtn) soldBtn.addEventListener('click', () => saleModal(w, null));
+    const dupBtn = document.getElementById('dup-btn');
+    if (dupBtn) dupBtn.addEventListener('click', async () => {
+      if (!confirm(`Make a copy of “${w.title}”? It gets the same photos, details, exhibitions and price. Sales are not copied.`)) return;
+      dupBtn.disabled = true;
+      try {
+        const row = {};
+        for (const k of ['title', 'year', 'category', 'medium', 'height', 'width', 'depth', 'parts', 'dims_note',
+          'framed', 'location', 'images', 'description', 'notes', 'status', 'hidden', 'base_price', 'base_source',
+          'base_date', 'production_cost', 'price_override', 'price_on_request', 'current_price', 'sort_order']) row[k] = w[k];
+        if (row.status === 'sold') row.status = 'available';
+        const copy = await q(sb.from('works').insert(row).select().single());
+        S.works.push(copy);
+        const exIds = S.links.filter((l) => l.work_id === w.id).map((l) => l.exhibition_id);
+        if (exIds.length) {
+          const rows = exIds.map((exhibition_id) => ({ work_id: copy.id, exhibition_id }));
+          await q(sb.from('work_exhibitions').insert(rows));
+          S.links.push(...rows);
+        }
+        if (copy.current_price != null) {
+          S.history.push(await q(sb.from('price_history').insert({ work_id: copy.id, price: copy.current_price, reason: 'Duplicated' }).select().single()));
+        }
+        rebuildFloors();
+        toast('Copy made — you are now editing the copy');
+        location.hash = '#work/' + copy.id;
+      } catch (e) {
+        toast(e.message || 'Could not duplicate', 4000);
+        dupBtn.disabled = false;
+      }
+    });
     const delBtn = document.getElementById('delete-btn');
     if (delBtn) delBtn.addEventListener('click', async () => {
       if (!confirm(`Delete “${w.title}” and its images? Sales records are kept.`)) return;
       await q(sb.from('works').delete().eq('id', w.id));
-      await removeImages(w.images || []);
+      await removeImages(w.images || [], w.id);
       S.works = S.works.filter((x) => x.id !== w.id);
       S.links = S.links.filter((l) => l.work_id !== w.id);
       S.history = S.history.filter((h) => h.work_id !== w.id);
