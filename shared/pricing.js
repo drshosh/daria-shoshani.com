@@ -56,6 +56,9 @@
     roundSmall: 10,      // step below the threshold
     roundLarge: 50,      // step from the threshold up
     roundThreshold: 300,
+    // The per-cm rates were fitted to the March 2026 catalogue, so formula
+    // prices count career milestones from that date, like the imported works.
+    formulaDate: '2026-03-31',
   };
 
   const num = (v) => (v === null || v === undefined || v === '' || isNaN(+v) ? null : +v);
@@ -134,7 +137,9 @@
     const s = mergeSettings(ctx.settings);
     const lines = [];
     let base;
-    if (w.base_source === 'formula' || num(w.base_price) === null) {
+    const byFormula = w.base_source === 'formula' || num(w.base_price) === null;
+    if (byFormula) w = Object.assign({}, w, { base_date: s.formulaDate });
+    if (byFormula) {
       const f = formulaPrice(w, s);
       base = f.price;
       lines.push('Formula: ' + f.lines.join(', '));

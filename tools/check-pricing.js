@@ -39,6 +39,8 @@ assert.strictEqual(f({ category: 'painting', medium: 'Oil on canvas', height: 50
 assert.strictEqual(f({ category: 'textile', medium: 'Ink on textile', height: 7.5, width: 5 }), 200);      // minimum
 assert.strictEqual(f({ category: 'sculpture', medium: 'Plaster', height: 50, width: 40, depth: 30, production_cost: 50 }), 1150); // 120 × 9 + 50
 assert.strictEqual(f({ category: 'paper', medium: 'Graphite on paper' }), null);                         // no size → TBD
+// A formula work made today still gets the milestones since March (rates are March-level)
+assert.strictEqual(P.computePrice({ base_source: 'formula', base_date: '2026-12-28', category: 'paper', medium: 'Graphite on paper', height: 29.7, width: 21 }, { milestones: MILESTONES }).final, 500);
 // Rounding
 assert.strictEqual(P.roundPrice(1540, P.mergeSettings()), 1550);
 assert.strictEqual(P.roundPrice(385, P.mergeSettings()), 400);
