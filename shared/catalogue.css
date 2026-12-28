@@ -355,6 +355,47 @@
 @media screen and (max-width: 900px)  { .works-grid.as-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media screen and (max-width: 600px)  { .works-grid.as-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3.5rem 1.6rem; padding: 0 7.5%; } }
 
+/* Catalogue full view: one work per screen, scrolling sideways (screen only) */
+@media screen {
+  .works-grid.as-full {
+    display: flex;
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+  .works-grid.as-full::-webkit-scrollbar { display: none; }
+  .as-full .work-card {
+    flex: 0 0 100%;
+    scroll-snap-align: start;
+    display: grid !important;
+    grid-template-columns: auto minmax(24rem, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 4rem;
+    height: calc(100vh - 27rem);
+    min-height: 40rem;
+    padding: 0 3rem;
+    box-sizing: border-box;
+  }
+  .as-full .work-img-wrap { grid-column: 1; grid-row: 1 / span 2; padding: 0 !important; height: 100%; min-height: 0; display: flex; align-items: flex-start; }
+  .as-full .work-cover { width: auto !important; height: auto !important; max-width: 62vw !important; max-height: 100% !important; object-fit: contain; }
+  .as-full .work-no-img { width: 40vw; height: 100%; min-height: 0; }
+  .as-full .work-foot { grid-column: 2; grid-row: 1; padding: 0 0 1.6rem !important; max-width: 50rem; }
+  .as-full .work-overlay { grid-column: 2; grid-row: 2; padding: 0 !important; overflow-y: auto; position: static !important; }
+  .cat-full-nav { display: flex; align-items: center; justify-content: center; gap: 4rem; padding: 2rem 3rem 0; }
+  .cat-full-nav[hidden] { display: none; }
+  .cat-full-nav .ds-btn { font-size: 2rem; }
+}
+@media screen and (max-width: 768px) {
+  .as-full .work-card { display: flex !important; flex-direction: column !important; height: auto; min-height: 0; padding: 0 7.5%; }
+  .as-full .work-img-wrap { order: 1; height: 55vh; flex: none; }
+  .as-full .work-cover { max-width: 100% !important; }
+  .as-full .work-foot { order: 2; padding: 2rem 0 0.8rem !important; }
+  .as-full .work-overlay { order: 3; overflow: visible; }
+}
+
 @media print {
   @page { size: A4 portrait; margin: 16mm 16mm 18mm; }
   html { font-size: 62.5%; }

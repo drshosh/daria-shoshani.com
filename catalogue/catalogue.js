@@ -54,6 +54,11 @@
         <div class="section-head"><span class="label" id="works-count">Works</span></div>
         ${works.length > 1 ? filtersHtml(works, cat) : ''}
         <div class="works-grid" id="works-grid"></div>
+        <div class="cat-full-nav no-print" id="full-nav" hidden>
+          <button type="button" class="ds-btn" id="full-prev" aria-label="Previous work">&#8592;</button>
+          <span class="label" id="full-pos"></span>
+          <button type="button" class="ds-btn" id="full-next" aria-label="Next work">&#8594;</button>
+        </div>
       </section>
       <section id="contact" class="cat-contact-section">
         <div class="cat-contact">
@@ -72,7 +77,7 @@
   }
 
   // --- Filters (like the archive's, for the visitor). The PDF prints what is shown. ---
-  const F = { q: '', category: '', year: '', exhibited: '', sort: 'order', view: 'list' };
+  const F = { q: '', category: '', year: '', exhibited: '', sort: 'order', view: 'grid' };
   const pairs = (arr) => arr.map((v) => (Array.isArray(v) ? v : [v, v]));
   const opts = (list, sel) => pairs(list).map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(sel) ? ' selected' : ''}>${esc(t)}</option>`).join('');
 
@@ -90,7 +95,7 @@
           ${years.length > 1 ? `<label class="ds-field"><span class="label">Year</span><select id="f-year"><option value="">All</option>${opts(years, '')}</select></label>` : ''}
           ${hasEx ? `<label class="ds-field"><span class="label">Exhibited</span><select id="f-exhibited">${opts([['', 'All'], ['yes', 'Exhibited'], ['no', 'Not exhibited']], '')}</select></label>` : ''}
           <label class="ds-field"><span class="label">Order</span><select id="f-sort">${opts(sorts, 'order')}</select></label>
-          <label class="ds-field"><span class="label">View</span><select id="f-view">${opts([['list', 'One by one'], ['grid', 'Grid']], 'list')}</select></label>
+          <label class="ds-field"><span class="label">View</span><select id="f-view">${opts([['grid', 'Grid'], ['list', 'List'], ['full', 'Full']], 'grid')}</select></label>
         </div>`;
   }
 
@@ -117,18 +122,56 @@
       if (SORT[F.sort]) list = list.slice().sort((a, b) => SORT[F.sort](a.w, b.w) || a.i - b.i);
       count.textContent = list.length === works.length ? `Works · ${works.length}` : `Works · ${list.length} of ${works.length}`;
       grid.classList.toggle('as-grid', F.view === 'grid');
+      grid.classList.toggle('as-full', F.view === 'full');
+      grid.scrollLeft = 0;
+      fullNav.hidden = F.view !== 'full' || list.length < 2;
       grid.innerHTML = works.length
         ? (list.map(({ w, i }) => workHtml(w, i, F.view === 'grid')).join('') || '<p class="ds-note" style="padding:0 3rem">No works match.</p>')
         : '<p class="ds-note" style="padding:0 3rem">No works in this catalogue at the moment.</p>';
+      updatePos();
     };
+
+    // --- Full view: one work per screen, moving sideways ---
+    const fullNav = document.getElementById('full-nav');
+    const posEl = document.getElementById('full-pos');
+    const cards = () => grid.querySelectorAll('.work-card');
+    const current = () => Math.round(grid.scrollLeft / Math.max(1, grid.clientWidth));
+    function updatePos() {
+      if (F.view === 'full') posEl.textContent = `${Math.min(current() + 1, cards().length)} / ${cards().length}`;
+    }
+    const go = (d) => {
+      const n = cards().length;
+      const to = Math.max(0, Math.min(n - 1, current() + d));
+      grid.scrollTo({ left: to * grid.clientWidth, behavior: 'smooth' });
+    };
+    document.getElementById('full-prev').addEventListener('click', () => go(-1));
+    document.getElementById('full-next').addEventListener('click', () => go(1));
+    grid.addEventListener('scroll', () => updatePos(), { passive: true });
+    // mouse wheel / trackpad: up-down moves between works (page scrolls on at the first/last work)
+    let wheelLock = 0, wheelSum = 0;
+    grid.addEventListener('wheel', (ev) => {
+      if (F.view !== 'full' || Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) return;
+      const n = cards().length, i = current();
+      if ((ev.deltaY > 0 && i >= n - 1) || (ev.deltaY < 0 && i <= 0)) return;
+      ev.preventDefault();
+      if (Date.now() < wheelLock) return;
+      wheelSum += ev.deltaY;
+      if (Math.abs(wheelSum) > 30) { go(wheelSum > 0 ? 1 : -1); wheelSum = 0; wheelLock = Date.now() + 650; }
+    }, { passive: false });
+    document.addEventListener('keydown', (ev) => {
+      if (F.view !== 'full' || document.getElementById('lightbox').classList.contains('open')) return;
+      if (/input|select|textarea/i.test(ev.target.tagName)) return;
+      if (ev.key === 'ArrowRight') { ev.preventDefault(); go(1); }
+      if (ev.key === 'ArrowLeft') { ev.preventDefault(); go(-1); }
+    });
     for (const [id, key] of [['f-q', 'q'], ['f-category', 'category'], ['f-year', 'year'], ['f-exhibited', 'exhibited'], ['f-sort', 'sort'], ['f-view', 'view']]) {
       const el = document.getElementById(id);
       if (el) el.addEventListener('input', () => { F[key] = el.value; draw(); });
     }
     draw();
     // the PDF always uses full-size images, one work per page
-    pdfBtn.addEventListener('click', () => { if (F.view === 'grid') { F.view = 'list'; draw(); F.view = 'grid'; } }, true);
-    window.addEventListener('afterprint', () => { if (F.view === 'grid') draw(); });
+    pdfBtn.addEventListener('click', () => { if (F.view !== 'list') { const v = F.view; F.view = 'list'; draw(); F.view = v; } }, true);
+    window.addEventListener('afterprint', () => { if (F.view !== 'list') draw(); });
   }
 
   function workHtml(w, i, small) {
