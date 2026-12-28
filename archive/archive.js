@@ -130,11 +130,19 @@
     rebuildFloors();
   }
 
+  // "Never lower" floor = highest price recorded for the work, except:
+  //  - 'Duplicated' rows (a copy inherits nothing; older versions wrote these)
+  //  - rows before the latest RESET (the size or details were corrected, so the old price no longer applies)
+  const RESET = 'Size or details changed';
+  const DETAIL_KEYS = ['category', 'medium', 'height', 'width', 'depth', 'parts', 'framed', 'production_cost'];
+  const detailsChanged = (a, b) => DETAIL_KEYS.some((k) => String(a[k] == null ? '' : a[k]) !== String(b[k] == null ? '' : b[k]));
   function rebuildFloors() {
     S.floors = new Map();
-    for (const h of S.history) {
+    const rows = S.history.filter((h) => h.reason !== 'Duplicated')
+      .slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    for (const h of rows) {
       const cur = S.floors.get(h.work_id);
-      if (cur == null || +h.price > cur) S.floors.set(h.work_id, +h.price);
+      if (h.reason === RESET || cur == null || +h.price > cur) S.floors.set(h.work_id, +h.price);
     }
   }
 
@@ -146,7 +154,7 @@
       settings: S.settings,
       milestones: S.milestones,
       exhibitions: overrides && overrides.exhibitions ? overrides.exhibitions : exhibitionsOf(w.id),
-      floor: w.id ? S.floors.get(w.id) : null,
+      floor: w.id && !(overrides && overrides.noFloor) ? S.floors.get(w.id) : null,
     });
   }
 
@@ -515,7 +523,7 @@
       document.getElementById('prod-field').style.display = !manualBase && ['sculpture', 'installation'].includes(o.category) ? '' : 'none';
       if (o.base_source === 'manual' && (d.base_source !== 'manual' || o.base_price !== num(d.base_price))) o.base_date = today();
       if (o.base_source === 'formula' && d.base_source !== 'formula') o.base_date = today();
-      const r = priceFor(o, { exhibitions: S.exhibitions.filter((e) => linked.has(e.id)) });
+      const r = priceFor(o, { exhibitions: S.exhibitions.filter((e) => linked.has(e.id)), noFloor: !isNew && detailsChanged(o, d) });
       document.getElementById('price-big').textContent = o.price_on_request ? 'Price on request'
         : r.final != null ? P.fmtPrice(r.final) : 'Price TBD';
       const suggestion = r.isOverride && r.suggested != null ? [`Suggested: ${P.fmtPrice(r.suggested)}`] : [];
@@ -555,6 +563,7 @@
       btn.textContent = 'Saving…';
       try {
         const o = read();
+        const resetFloor = !isNew && detailsChanged(o, d);
         if (!o.title) throw new Error('A title is needed');
         if (o.base_source === 'manual' && o.base_price == null) throw new Error('Enter the base price, or choose Formula');
         const baseChanged = o.base_source !== d.base_source || (o.base_source === 'manual' && o.base_price !== num(d.base_price));
@@ -592,7 +601,16 @@
         S.links = S.links.filter((l) => !(l.work_id === saved.id && del.includes(l.exhibition_id)))
           .concat(add.map((exhibition_id) => ({ work_id: saved.id, exhibition_id })));
         if (removed.length) await removeImages(removed);
-        await recalc([saved.id], isNew ? 'Added' : 'Edited');
+        if (resetFloor) {
+          // corrected size/details: price starts fresh from the new details
+          const next = priceFor(saved, { noFloor: true }).final;
+          await q(sb.from('works').update({ current_price: next }).eq('id', saved.id));
+          saved.current_price = next;
+          if (next != null) S.history.push(await q(sb.from('price_history').insert({ work_id: saved.id, price: next, reason: RESET }).select().single()));
+          rebuildFloors();
+        } else {
+          await recalc([saved.id], isNew ? 'Added' : 'Edited');
+        }
         toast('Saved');
         if (isNew) location.hash = '#work/' + saved.id; else renderWork(saved);
       } catch (e) {
@@ -625,9 +643,6 @@
           const rows = exIds.map((exhibition_id) => ({ work_id: copy.id, exhibition_id }));
           await q(sb.from('work_exhibitions').insert(rows));
           S.links.push(...rows);
-        }
-        if (copy.current_price != null) {
-          S.history.push(await q(sb.from('price_history').insert({ work_id: copy.id, price: copy.current_price, reason: 'Duplicated' }).select().single()));
         }
         rebuildFloors();
         toast('Copy made — you are now editing the copy');
