@@ -266,12 +266,12 @@
 
 /* --- PUBLIC CATALOGUE --- */
 .cat-cover {
-  min-height: calc(100vh - 6rem);
+  min-height: 0;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   gap: 1.2rem;
-  padding: 8rem 3rem;
+  padding: 11rem 3rem 2rem;
 }
 .cat-cover-name {
   font-size: 2.6rem;
@@ -280,6 +280,12 @@
   letter-spacing: 0.01em;
 }
 .cat-cover-title { font-size: 1.5rem; }
+.cat-cover-email { font-size: 1.5rem; color: #111; text-decoration: underline; text-underline-offset: 0.3em; width: fit-content; }
+.cat-cover-email:hover { color: var(--text-muted); }
+.cat-intro-section { padding-top: 4rem; padding-bottom: 2rem; }
+#works.cat-works { padding-top: 5rem; }
+.cat-works .section-head { margin-bottom: 3rem; padding-bottom: 2rem; }
+.cat-works .cat-filters { margin-bottom: 4rem; }
 .cat-intro { max-width: 70rem; }
 .cat-intro p {
   font-size: 1.5rem;
@@ -320,7 +326,8 @@
   .ds-rows.check li { grid-template-columns: 2rem 1fr; }
   .ds-rows.check li .cv-year { display: none; }
   .ds-modal { padding: 6rem 7.5%; }
-  .cat-cover { padding: 4rem 7.5%; min-height: 60vh; }
+  .cat-cover { padding: 12rem 7.5% 1rem; min-height: 0; }
+  #works.cat-works { padding-top: 3rem; }
 }
 
 /* --- PRINT / PDF (A4) --- */

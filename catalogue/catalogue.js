@@ -43,6 +43,7 @@
         <span class="cat-cover-name">Daria Shoshani</span>
         <span class="cat-cover-title">${esc(cat.title || 'Catalogue')}</span>
         <span class="label">${esc(today)}</span>
+        <a class="cat-cover-email" href="mailto:daria.l.sh@gmail.com?subject=${encodeURIComponent('Inquiry: ' + (cat.title || 'Catalogue'))}">For inquiries: daria.l.sh@gmail.com</a>
       </div>
       ${cat.intro ? `
       <section class="cat-intro-section">
