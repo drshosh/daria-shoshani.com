@@ -160,7 +160,8 @@ language sql stable security definer set search_path = public as $$
           'dims_note', w.dims_note, 'framed', w.framed, 'images', w.images,
           'description', w.description,
           'price', case when c.show_prices and not w.price_on_request then w.current_price end,
-          'price_on_request', w.price_on_request
+          'price_on_request', w.price_on_request,
+          'exhibited', exists (select 1 from public.work_exhibitions we where we.work_id = w.id)
         ) order by
           case when c.work_ids is null then w.sort_order
                else array_position(c.work_ids, w.id) end,

@@ -290,6 +290,7 @@
 }
 /* Works use the site's .work-card markup; details are always visible here */
 .cat-works .work-card { cursor: default; }
+.cat-filters { padding: 0 3rem; }
 .cat-works .work-cover { cursor: zoom-in; }
 .cat-works .work-overlay { opacity: 1; pointer-events: auto; }
 .cat-works .work-price { font-size: 1.4rem; color: #111; margin: 0; }

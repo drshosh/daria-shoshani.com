@@ -50,10 +50,9 @@
         <div class="cat-intro"><p>${esc(cat.intro)}</p></div>
       </section>` : ''}
       <section id="works" class="cat-works">
-        <div class="section-head"><span class="label">Works</span></div>
-        <div class="works-grid">
-          ${works.length ? works.map(workHtml).join('') : '<p class="ds-note" style="padding:0 3rem">No works in this catalogue at the moment.</p>'}
-        </div>
+        <div class="section-head"><span class="label" id="works-count">Works</span></div>
+        ${works.length > 1 ? filtersHtml(works, cat) : ''}
+        <div class="works-grid" id="works-grid"></div>
       </section>
       <section id="contact" class="cat-contact-section">
         <div class="cat-contact">
@@ -68,6 +67,62 @@
 
     pdfBtn.hidden = false;
     bindLightbox(works);
+    bindFilters(works);
+  }
+
+  // --- Filters (like the archive's, for the visitor). The PDF prints what is shown. ---
+  const F = { q: '', category: '', year: '', exhibited: '', sort: 'order' };
+  const pairs = (arr) => arr.map((v) => (Array.isArray(v) ? v : [v, v]));
+  const opts = (list, sel) => pairs(list).map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(sel) ? ' selected' : ''}>${esc(t)}</option>`).join('');
+
+  function filtersHtml(works, cat) {
+    const cats = P.CATEGORIES.filter(([k]) => works.some((w) => w.category === k));
+    const years = [...new Set(works.map((w) => w.year).filter(Boolean))].sort((a, b) => b - a);
+    const hasEx = works.some((w) => 'exhibited' in w);
+    const sorts = [['order', 'Catalogue order'], ['newest', 'Newest first'], ['oldest', 'Oldest first'], ['title', 'Title']];
+    if (cat.show_prices && works.some((w) => w.price != null)) sorts.push(['price-asc', 'Price: low to high'], ['price-desc', 'Price: high to low']);
+    sorts.push(['size-desc', 'Size: large to small'], ['size-asc', 'Size: small to large']);
+    return `
+        <div class="ds-toolbar cat-filters no-print">
+          <label class="ds-field grow"><span class="label">Search</span><input type="text" id="f-q" placeholder="Title, medium, year"></label>
+          ${cats.length > 1 ? `<label class="ds-field"><span class="label">Category</span><select id="f-category"><option value="">All</option>${opts(cats, '')}</select></label>` : ''}
+          ${years.length > 1 ? `<label class="ds-field"><span class="label">Year</span><select id="f-year"><option value="">All</option>${opts(years, '')}</select></label>` : ''}
+          ${hasEx ? `<label class="ds-field"><span class="label">Exhibited</span><select id="f-exhibited">${opts([['', 'All'], ['yes', 'Exhibited'], ['no', 'Not exhibited']], '')}</select></label>` : ''}
+          <label class="ds-field"><span class="label">Order</span><select id="f-sort">${opts(sorts, 'order')}</select></label>
+        </div>`;
+  }
+
+  function bindFilters(works) {
+    const grid = document.getElementById('works-grid');
+    const count = document.getElementById('works-count');
+    const size = (w) => P.linearSize(w) || 0;
+    const price = (w) => (w.price == null || w.price_on_request ? null : w.price);
+    const byPrice = (dir) => (a, b) => (price(a) == null) - (price(b) == null) || dir * ((price(a) || 0) - (price(b) || 0));
+    const SORT = {
+      newest: (a, b) => (b.year || 0) - (a.year || 0),
+      oldest: (a, b) => (a.year || 9999) - (b.year || 9999),
+      title: (a, b) => String(a.title).localeCompare(String(b.title)),
+      'price-asc': byPrice(1), 'price-desc': byPrice(-1),
+      'size-desc': (a, b) => size(b) - size(a), 'size-asc': (a, b) => size(a) - size(b),
+    };
+    const draw = () => {
+      const q = F.q.trim().toLowerCase();
+      let list = works.map((w, i) => ({ w, i })).filter(({ w }) =>
+        (!q || [w.title, w.medium, w.year, w.description].join(' ').toLowerCase().includes(q)) &&
+        (!F.category || w.category === F.category) &&
+        (!F.year || String(w.year) === F.year) &&
+        (!F.exhibited || !!w.exhibited === (F.exhibited === 'yes')));
+      if (SORT[F.sort]) list = list.slice().sort((a, b) => SORT[F.sort](a.w, b.w) || a.i - b.i);
+      count.textContent = list.length === works.length ? `Works · ${works.length}` : `Works · ${list.length} of ${works.length}`;
+      grid.innerHTML = works.length
+        ? (list.map(({ w, i }) => workHtml(w, i)).join('') || '<p class="ds-note" style="padding:0 3rem">No works match.</p>')
+        : '<p class="ds-note" style="padding:0 3rem">No works in this catalogue at the moment.</p>';
+    };
+    for (const [id, key] of [['f-q', 'q'], ['f-category', 'category'], ['f-year', 'year'], ['f-exhibited', 'exhibited'], ['f-sort', 'sort']]) {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('input', () => { F[key] = el.value; draw(); });
+    }
+    draw();
   }
 
   function workHtml(w, i) {
