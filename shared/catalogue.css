@@ -291,6 +291,8 @@
 /* Works use the site's .work-card markup; details are always visible here */
 .cat-works .work-card { cursor: default; }
 .cat-filters { padding: 0 3rem; }
+.cat-filters .ds-field { min-width: 11rem; }
+.cat-filters .ds-field.grow { min-width: 16rem; }
 .cat-works .work-cover { cursor: zoom-in; }
 .cat-works .work-overlay { opacity: 1; pointer-events: auto; }
 .cat-works .work-price { font-size: 1.4rem; color: #111; margin: 0; }
@@ -322,6 +324,30 @@
 }
 
 /* --- PRINT / PDF (A4) --- */
+/* Catalogue grid view: five works per row (screen only; the PDF stays one per page) */
+@media screen {
+  .works-grid.as-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5rem 2.4rem;
+    padding: 0 3rem;
+    align-items: start;
+  }
+  .as-grid .work-card { display: flex !important; flex-direction: column !important; }
+  .as-grid .work-img-wrap { order: 1; position: relative; padding: 0 !important; aspect-ratio: 4 / 5; min-height: 0; overflow: hidden; display: block; }
+  .as-grid .work-cover { position: absolute; inset: 0; width: 100% !important; height: 100% !important; max-width: none !important; max-height: none !important; object-fit: contain; object-position: left bottom; }
+  .as-grid .work-no-img { position: absolute; inset: 0; min-height: 0; }
+  .as-grid .work-foot { order: 2; padding: 1.4rem 0 0.4rem !important; }
+  .as-grid .work-title { font-size: 1.3rem; font-weight: 700; line-height: 1.25; }
+  .as-grid .work-overlay { order: 3; padding: 0 !important; gap: 0.3rem; position: static !important; }
+  .as-grid .work-overlay .work-sub, .as-grid .work-overlay .work-medium { font-size: 1.05rem; }
+  .as-grid .work-price { font-size: 1.15rem; }
+  .as-grid .work-overlay .work-text { display: none; }
+}
+@media screen and (max-width: 1100px) { .works-grid.as-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media screen and (max-width: 900px)  { .works-grid.as-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media screen and (max-width: 600px)  { .works-grid.as-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3.5rem 1.6rem; padding: 0 7.5%; } }
+
 @media print {
   @page { size: A4 portrait; margin: 16mm 16mm 18mm; }
   html { font-size: 62.5%; }

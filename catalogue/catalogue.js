@@ -71,7 +71,7 @@
   }
 
   // --- Filters (like the archive's, for the visitor). The PDF prints what is shown. ---
-  const F = { q: '', category: '', year: '', exhibited: '', sort: 'order' };
+  const F = { q: '', category: '', year: '', exhibited: '', sort: 'order', view: 'list' };
   const pairs = (arr) => arr.map((v) => (Array.isArray(v) ? v : [v, v]));
   const opts = (list, sel) => pairs(list).map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(sel) ? ' selected' : ''}>${esc(t)}</option>`).join('');
 
@@ -89,6 +89,7 @@
           ${years.length > 1 ? `<label class="ds-field"><span class="label">Year</span><select id="f-year"><option value="">All</option>${opts(years, '')}</select></label>` : ''}
           ${hasEx ? `<label class="ds-field"><span class="label">Exhibited</span><select id="f-exhibited">${opts([['', 'All'], ['yes', 'Exhibited'], ['no', 'Not exhibited']], '')}</select></label>` : ''}
           <label class="ds-field"><span class="label">Order</span><select id="f-sort">${opts(sorts, 'order')}</select></label>
+          <label class="ds-field"><span class="label">View</span><select id="f-view">${opts([['list', 'One by one'], ['grid', 'Grid']], 'list')}</select></label>
         </div>`;
   }
 
@@ -114,19 +115,24 @@
         (!F.exhibited || !!w.exhibited === (F.exhibited === 'yes')));
       if (SORT[F.sort]) list = list.slice().sort((a, b) => SORT[F.sort](a.w, b.w) || a.i - b.i);
       count.textContent = list.length === works.length ? `Works · ${works.length}` : `Works · ${list.length} of ${works.length}`;
+      grid.classList.toggle('as-grid', F.view === 'grid');
       grid.innerHTML = works.length
-        ? (list.map(({ w, i }) => workHtml(w, i)).join('') || '<p class="ds-note" style="padding:0 3rem">No works match.</p>')
+        ? (list.map(({ w, i }) => workHtml(w, i, F.view === 'grid')).join('') || '<p class="ds-note" style="padding:0 3rem">No works match.</p>')
         : '<p class="ds-note" style="padding:0 3rem">No works in this catalogue at the moment.</p>';
     };
-    for (const [id, key] of [['f-q', 'q'], ['f-category', 'category'], ['f-year', 'year'], ['f-exhibited', 'exhibited'], ['f-sort', 'sort']]) {
+    for (const [id, key] of [['f-q', 'q'], ['f-category', 'category'], ['f-year', 'year'], ['f-exhibited', 'exhibited'], ['f-sort', 'sort'], ['f-view', 'view']]) {
       const el = document.getElementById(id);
       if (el) el.addEventListener('input', () => { F[key] = el.value; draw(); });
     }
     draw();
+    // the PDF always uses full-size images, one work per page
+    pdfBtn.addEventListener('click', () => { if (F.view === 'grid') { F.view = 'list'; draw(); F.view = 'grid'; } }, true);
+    window.addEventListener('afterprint', () => { if (F.view === 'grid') draw(); });
   }
 
-  function workHtml(w, i) {
-    const img = (w.images || [])[0];
+  function workHtml(w, i, small) {
+    const img0 = (w.images || [])[0];
+    const img = img0 && small && !/^https?:/.test(img0) ? 'thumbs/' + img0 : img0;
     const dims = P.fmtDims(w);
     const sub = [w.year, dims].filter(Boolean).map(esc).join(' &nbsp;—&nbsp; ');
     let price = '';
